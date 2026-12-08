@@ -2,10 +2,10 @@ cd "$(dirname "$0")"
 set -ex
 
 
-# LLVM_DIR=llvm-project
-# git clone --single-branch --depth=1 https://github.com/webrogue-runtime/llvm-project.git -b webrogue-wasi-lld
+LLVM_DIR=llvm-project
+git clone --single-branch --depth=1 https://github.com/webrogue-runtime/llvm-project.git -b webrogue-wasi-lld
 
-LLVM_DIR=../llvm-project
+# LLVM_DIR=../llvm-project
 
 SDK_MAJOR_VERSION=34
 SDK_VERSION=$SDK_MAJOR_VERSION.0
