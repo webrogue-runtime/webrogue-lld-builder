@@ -2,16 +2,32 @@ cd "$(dirname "$0")"
 set -ex
 
 
-LLVM_DIR=llvm-project
-git clone --single-branch --depth=1 https://github.com/webrogue-runtime/llvm-project.git -b webrogue-wasi-lld
+# LLVM_DIR=llvm-project
+# git clone --single-branch --depth=1 https://github.com/webrogue-runtime/llvm-project.git -b webrogue-wasi-lld
+
+LLVM_DIR=../llvm-project
 
 SDK_MAJOR_VERSION=34
 SDK_VERSION=$SDK_MAJOR_VERSION.0
-SDK=x86_64-linux # arm64-linux x86_64-windows x86_64-macos arm64-macos
-test -d wasi-sdk-$SDK_VERSION-$SDK || {
-    curl -L https://github.com/WebAssembly/wasi-sdk/releases/download/wasi-sdk-$SDK_MAJOR_VERSION/wasi-sdk-$SDK_VERSION-$SDK.tar.gz | tar -xz
+HOST_TARGET=x86_64-linux # arm64-linux x86_64-windows x86_64-macos arm64-macos
+SDK_ROOT="$(pwd)/wasi-sdk-$SDK_VERSION-$HOST_TARGET"
+test -d $SDK_ROOT || {
+    curl -L https://github.com/WebAssembly/wasi-sdk/releases/download/wasi-sdk-$SDK_MAJOR_VERSION/wasi-sdk-$SDK_VERSION-$HOST_TARGET.tar.gz | tar -xz
 }
-SDK_ROOT="$(pwd)/wasi-sdk-$SDK_VERSION-$SDK"
+
+BINARYEN_VERSION=version_133
+BINARYEN_ROOT="$(pwd)/binaryen-$BINARYEN_VERSION"
+test -d $BINARYEN_ROOT || {
+    curl -L https://github.com/WebAssembly/binaryen/releases/download/$BINARYEN_VERSION/binaryen-$BINARYEN_VERSION-$HOST_TARGET.tar.gz | tar -xz
+}
+
+WASM_TOOLS_VERSION=1.264.0
+WASM_TOOLS_ROOT="$(pwd)/wasm-tools-$WASM_TOOLS_VERSION-$HOST_TARGET"
+test -d $WASM_TOOLS_ROOT || {
+    curl -L https://github.com/bytecodealliance/wasm-tools/releases/download/v$WASM_TOOLS_VERSION/wasm-tools-$WASM_TOOLS_VERSION-$HOST_TARGET.tar.gz | tar -xz
+}
+
+# 
 
 cmake \
     -S $LLVM_DIR/llvm \
@@ -32,4 +48,10 @@ cmake \
 
 cmake --build build_wasi --target lld
 
-cp build_wasi/bin/lld lld.wasm
+$WASM_TOOLS_ROOT/wasm-tools component wit build_wasi/bin/lld -o interface.wit
+$WASM_TOOLS_ROOT/wasm-tools component unbundle --module-dir . build_wasi/bin/lld -o component.wasm
+$BINARYEN_ROOT/bin/wasm-opt unbundled-module0.wasm -o unbundled-module0-optimized.wasm -O3
+$WASM_TOOLS_ROOT/wasm-tools component embed interface.wit unbundled-module0-optimized.wasm -o lld_module.wasm
+$WASM_TOOLS_ROOT/wasm-tools component new lld_module.wasm -o lld.wasm
+
+# cp build_wasi/bin/lld lld.wasm

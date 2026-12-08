@@ -5,4 +5,7 @@
 /out
 /.cache
 /wasi-sdk-*
-/lld.wasm
+/wasm-tools-*
+/binaryen-*
+/*.wasm
+/*.wit
