@@ -1,5 +1,8 @@
 /build
 /build_host
+/build_wasi
 /llvm-project
 /out
 /.cache
+/wasi-sdk-*
+/lld.wasm
