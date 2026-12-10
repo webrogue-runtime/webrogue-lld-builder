@@ -3,9 +3,10 @@ set -ex
 
 
 LLVM_DIR=llvm-project
-git clone --single-branch --depth=1 https://github.com/webrogue-runtime/llvm-project.git -b webrogue-wasi-lld
-
-# LLVM_DIR=../llvm-project
+if [ -d ../llvm-project ]; then
+  LLVM_DIR=../llvm-project
+fi
+test -d $LLVM_DIR || git clone --single-branch --depth=1 https://github.com/webrogue-runtime/llvm-project.git -b webrogue-wasi-lld
 
 SDK_MAJOR_VERSION=34
 SDK_VERSION=$SDK_MAJOR_VERSION.0
@@ -41,7 +42,8 @@ cmake \
     -DLLVM_ENABLE_ZLIB=OFF \
     -DLLVM_ENABLE_ZSTD=OFF \
     -DLLVM_TARGETS_TO_BUILD="" \
-    -DCMAKE_BUILD_TYPE=Release \
+    -DCMAKE_BUILD_TYPE=MinSizeRel \
+    -DLLVM_ENABLE_LTO=OFF \
     -DCMAKE_C_FLAGS="-D_WASI_EMULATED_SIGNAL -D_WASI_EMULATED_PROCESS_CLOCKS  -mllvm -wasm-enable-sjlj -mllvm -wasm-use-legacy-eh=false" \
     -DCMAKE_CXX_FLAGS="-D_WASI_EMULATED_SIGNAL -D_WASI_EMULATED_PROCESS_CLOCKS  -mllvm -wasm-enable-sjlj -mllvm -wasm-use-legacy-eh=false" \
     -DCMAKE_EXE_LINKER_FLAGS="-lsetjmp -lwasi-emulated-signal -lwasi-emulated-process-clocks"
@@ -50,7 +52,7 @@ cmake --build build_wasi --target lld
 
 $WASM_TOOLS_ROOT/wasm-tools component wit build_wasi/bin/lld -o interface.wit
 $WASM_TOOLS_ROOT/wasm-tools component unbundle --module-dir . build_wasi/bin/lld -o component.wasm
-$BINARYEN_ROOT/bin/wasm-opt unbundled-module0.wasm -o unbundled-module0-optimized.wasm -O3
+$BINARYEN_ROOT/bin/wasm-opt unbundled-module0.wasm -o unbundled-module0-optimized.wasm -Oz --strip-debug
 $WASM_TOOLS_ROOT/wasm-tools component embed interface.wit unbundled-module0-optimized.wasm -o lld_module.wasm
 $WASM_TOOLS_ROOT/wasm-tools component new lld_module.wasm -o lld.wasm
 
